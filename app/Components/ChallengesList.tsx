@@ -1,9 +1,13 @@
+"use client";
+
 import ChallengeItem from "./ChallengeItem";
 import { ChallengeType } from "@/app/types/types";
-import { getChallenges } from "@/app/actions/challengeActions";
+import { useGetAllChallengesQuery } from "@/app/Stores/api/gqlApi";
 
-export default async function ChallengesList() {
-    const challenges: ChallengeType[] = await getChallenges();
+export default function ChallengesList() {
+    const { data: challenges = [], isLoading } = useGetAllChallengesQuery();
+
+    if (isLoading) return <div className="p-4 text-center">Loading challenges...</div>;
 
     return (
         <div className="flex-1 min-h-0 overflow-y-auto shadow rounded-b-lg">

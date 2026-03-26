@@ -1,14 +1,19 @@
+"use client";
+
+import { use } from "react";
 import NavBar from "@/app/Components/NavBar";
 import CreateChallengeForm from "@/app/challenge-form/Components/CreateChallengeForm";
-import { getChallenge } from "@/app/actions/challengeActions";
+import { useGetChallengeByIdQuery } from "@/app/Stores/api/gqlApi";
 import { notFound } from "next/navigation";
 
-export default async function ChallengeFormEdit({ params }: { params: Promise<{ id: string }> }) {
-    const { id } = await params;
-    const challenge = await getChallenge(id);
+export default function ChallengeFormEdit({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = use(params);
+    const { data: challenge, isLoading, error } = useGetChallengeByIdQuery(id);
 
-    if (!challenge) {
-        notFound();
+    if (isLoading) return <div className="p-4 text-center">Loading challenge...</div>;
+
+    if (error || !challenge) {
+        return <div className="p-4 text-center">Challenge not found</div>;
     }
 
     return (

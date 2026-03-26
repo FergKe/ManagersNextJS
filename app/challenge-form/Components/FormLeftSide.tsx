@@ -8,6 +8,7 @@ import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field
 import z from "zod";
 import { challengeFormSchema } from "@/app/forms/ChallengeFormSchema";
 import { useMemo } from "react";
+import { useGetAllCategoriesQuery } from "@/app/Stores/api/gqlApi";
 
 
 export default function FormLeftSide () {
@@ -22,6 +23,8 @@ export default function FormLeftSide () {
         control,
         formState: { errors }
     } = useFormContext<z.infer<typeof challengeFormSchema>>()
+
+    const { data: categories = [], isLoading: categoriesLoading } = useGetAllCategoriesQuery();
 
 
 
@@ -56,15 +59,29 @@ export default function FormLeftSide () {
                     control={control}
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor="category" className="">Category *</FieldLabel>
-                            <Input
-                                {...field}
-                                aria-invalid={fieldState.invalid}
-                                type="text"
-                                id="category"
-                                placeholder="Category"
-                                className=""
-                            />
+                            <Label htmlFor="category" className="">Category *</Label>
+                            <Select
+                                name={field.name}
+                                value={field.value}
+                                onValueChange={field.onChange}
+                            >
+                                <SelectTrigger
+                                    aria-invalid={fieldState.invalid}
+                                    id="category"
+                                    name="category"
+                                    className="w-full"
+                                >
+                                    <SelectValue placeholder={categoriesLoading ? "Loading..." : "Select a Category"} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>Categories</SelectLabel>
+                                        {categories.map((cat: string) => (
+                                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
                             {fieldState.invalid && (
                                 <FieldError errors={[fieldState.error]} />
                             )}

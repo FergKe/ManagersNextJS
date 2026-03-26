@@ -6,10 +6,10 @@ import { ChallengeType } from "../types/types";
 
 const API_URL = process.env.NESTJS_API_URL || "http://localhost:3000/challenges";
 
-async function getAuthHeaders() {
+async function getAuthHeaders(): Promise<HeadersInit | undefined> {
     const cookieStore = await cookies();
     const token = cookieStore.get('token')?.value;
-    return token ? { "Authorization": `Bearer ${token}` } : {};
+    return token ? { "Authorization": `Bearer ${token}` } : undefined;
 }
 
 export async function getChallenges(): Promise<ChallengeType[]> {
