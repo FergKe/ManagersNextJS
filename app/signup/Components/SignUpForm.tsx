@@ -1,20 +1,31 @@
 "use client"
 
 import Link from "next/link";
-import useSignUpStore from "../../Stores/useSignUpStore";
 import { signUpSchema, SignUpFormData } from '../../forms/signUpSchema';
 import { SubmitHandler, useForm } from 'react-hook-form';
 import { zodResolver } from "@hookform/resolvers/zod";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 export default function SignUpForm () {
-    const createUser = useSignUpStore((state) => state.createUser);
+    const router = useRouter();
 
     const { register, handleSubmit, formState: { errors } } = useForm<SignUpFormData>({resolver: zodResolver(signUpSchema)});
-    const onSubmit: SubmitHandler<SignUpFormData> = (data) => {
-        console.log(data);
-        createUser(data)
-        redirect('/')
+    const onSubmit: SubmitHandler<SignUpFormData> = async (data) => {
+        try {
+            const res = await fetch('/api/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (res.ok) {
+                router.push('/login');
+            } else {
+                const errorData = await res.json();
+                console.error("Signup failed:", errorData);
+            }
+        } catch (error) {
+            console.error("Error signing up:", error);
+        }
     }
 
     return (

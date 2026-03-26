@@ -1,36 +1,49 @@
 "use client"
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import Cookies from 'js-cookie';
 import useAuthStore from '../../Stores/useAuthStore';
-import useSignUpStore from '../../Stores/useSignUpStore';
 import { SubmitHandler, useForm } from "react-hook-form"
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, LoginInFormData } from '../../forms/loginSchema';
 
 
-export default function SignUpForm () {
-    const users = useSignUpStore((state) => state.users);
+export default function LoginForm () {
     const toggleAuthUser = useAuthStore((state) => state.toggleAuthUser);
-    const activeUser = useAuthStore((state) => state.activeUser)
     const setActiveUser = useAuthStore((state) => state.setActiveUser);
-    
+    const setToken = useAuthStore((state) => state.setToken);
+    const router = useRouter();
 
     const { register, handleSubmit, formState: { errors } } = useForm<LoginInFormData>({resolver: zodResolver(loginSchema)})
-    const onSubmit: SubmitHandler<LoginInFormData> = (data) => {
-        console.log(data);
-        const findUser = users.find((u) => u.email === data.email);
-
-        if ( !findUser ) {
-            return console.log("User not found");
-        };
-
-        if ( findUser.password === data.password ) {
-            toggleAuthUser();
-            setActiveUser(findUser);
-            console.log(findUser, activeUser);
-            redirect('/');
-        };
-
+    const onSubmit: SubmitHandler<LoginInFormData> = async (data) => {
+        try {
+            const res = await fetch('/api/signin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (res.ok) {
+                const resData = await res.json();
+                const token = resData.token;
+                
+                if (token) {
+                    Cookies.set('token', token, { expires: 7 });
+                    setToken(token);
+                }
+                
+                toggleAuthUser();
+                setActiveUser(resData.user || { email: data.email });
+                
+                router.push('/');
+            } else {
+                const errorData = await res.json();
+                console.error("Login failed:", errorData);
+                // Optionally show error to user
+            }
+        } catch (error) {
+            console.error("Error logging in:", error);
+        }
     };
 
     return (

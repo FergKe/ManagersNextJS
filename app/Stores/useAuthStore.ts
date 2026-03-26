@@ -12,10 +12,14 @@ type authStore = {
     toggleAuthUser: () => void;
     isAuthorised: boolean;
     setActiveUser: (user: Partial<ActiveUser>) => void;
+    token: string | null;
+    setToken: (token: string | null) => void;
 }
 
 const useAuthStore = create<authStore>((set) => ({
     isAuthorised: false,
+    token: null,
+    setToken: (token) => set({ token }),
 
     toggleAuthUser: () => set((state) => ({isAuthorised: !state.isAuthorised})),
 

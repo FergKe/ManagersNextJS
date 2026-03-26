@@ -1,13 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { ChallengeType } from "../types/types";
 
-const API_URL = "http://localhost:3000/challenges";
+const API_URL = process.env.NESTJS_API_URL || "http://localhost:3000/challenges";
+
+async function getAuthHeaders() {
+    const cookieStore = await cookies();
+    const token = cookieStore.get('token')?.value;
+    return token ? { "Authorization": `Bearer ${token}` } : {};
+}
 
 export async function getChallenges(): Promise<ChallengeType[]> {
     try {
-        const res = await fetch(API_URL, { cache: 'no-store' });
+        const headers = await getAuthHeaders();
+        const res = await fetch(API_URL, { cache: 'no-store', headers });
         if (!res.ok) throw new Error("Failed to fetch challenges");
         return res.json();
     } catch (error) {
@@ -18,7 +26,8 @@ export async function getChallenges(): Promise<ChallengeType[]> {
 
 export async function getChallenge(id: string): Promise<ChallengeType | null> {
     try {
-        const res = await fetch(`${API_URL}/${id}`, { cache: 'no-store' });
+        const headers = await getAuthHeaders();
+        const res = await fetch(`${API_URL}/${id}`, { cache: 'no-store', headers });
         if (!res.ok) throw new Error("Failed to fetch challenge");
         return res.json();
     } catch (error) {
@@ -29,18 +38,14 @@ export async function getChallenge(id: string): Promise<ChallengeType | null> {
 
 export async function createChallenge(data: Omit<ChallengeType, "id" | "createdAt">) {
     try {
-        const newChallenge = {
-            ...data,
-            id: Math.random().toString(36).substring(2, 9),
-            createdAt: new Date().toISOString().split("T")[0]
-        };
-
+        const headers = await getAuthHeaders();
         const res = await fetch(API_URL, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
+                ...headers
             },
-            body: JSON.stringify(newChallenge),
+            body: JSON.stringify(data),
         });
 
         if (!res.ok) throw new Error("Failed to create challenge");
@@ -56,10 +61,12 @@ export async function createChallenge(data: Omit<ChallengeType, "id" | "createdA
 
 export async function updateChallenge(id: string, data: Partial<ChallengeType>) {
     try {
+        const headers = await getAuthHeaders();
         const res = await fetch(`${API_URL}/${id}`, {
             method: "PATCH",
             headers: {
                 "Content-Type": "application/json",
+                ...headers
             },
             body: JSON.stringify(data),
         });
@@ -76,8 +83,10 @@ export async function updateChallenge(id: string, data: Partial<ChallengeType>) 
 
 export async function deleteChallenge(id: string) {
     try {
+        const headers = await getAuthHeaders();
         const res = await fetch(`${API_URL}/${id}`, {
             method: "DELETE",
+            headers
         });
 
         if (!res.ok) throw new Error("Failed to delete challenge");
